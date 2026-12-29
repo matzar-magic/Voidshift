@@ -1,9 +1,9 @@
 import { randomInt, randomUUID } from 'node:crypto'
-import { heroes, artifacts, fields, labels, scenarios } from '../shared/cards.ts'
-import type { Field } from '../shared/cards.ts'
-import type { Action, Phase, Snapshot, Line, Result, Member } from '../shared/protocol.ts'
-import { pick,deal } from './decks.ts'
-import { matchData, roundData, circulate, moves, resolve, hidden, statuses } from './powers.ts'
+import { heroes, artifacts, fields, labels, scenarios } from '../shared/cards.js'
+import type { Field } from '../shared/cards.js'
+import type { Action, Phase, Snapshot, Line, Result, Member } from '../shared/protocol.js'
+import { pick,deal } from './decks.js'
+import { matchData, roundData, circulate, moves, resolve, hidden, statuses } from './powers.js'
 
 function check(condition:unknown, message='Сейчас это действие недоступно.'): asserts condition {
   if (!condition) throw new Error(message)
@@ -44,8 +44,8 @@ export class Room {
   get alive(){return this.players.filter(p=>!p.game.ghost)}
   get seats(){return Math.floor(this.players.length/2)}
   get rule(){return scenarios[this.scenario]?.rule}
-  log(text:string, author?:string){
-    this.lines.push({id:++this.serial, text, author})
+  log(text:string, author?:string, detail?:string){
+    this.lines.push({id:++this.serial, text, author, detail})
     if(this.lines.length>100) this.lines.shift()
   }
   join(name:string, password:string, bot=false) {

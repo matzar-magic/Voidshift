@@ -1,4 +1,4 @@
-import type {Dossier,Field,Effect} from './cards.ts'
+import type {Dossier,Field,Effect} from './cards.js'
 
 export type Phase = 'lobby' | 'choose' | 'discuss' | 'vote' | 'results' | 'end'
 export type Move = 'power'|'artifact'|'leak'|'noise'|'chill'
@@ -19,7 +19,7 @@ export interface Result {
   id:string, votes:number
 }
 export interface Line {
-  id:number, author?:string, text:string
+  id:number, author?:string, text:string, detail?:string
 }
 export interface Snapshot {
   code:string, locked:boolean, host:string, phase:Phase, round:number, seats:number,

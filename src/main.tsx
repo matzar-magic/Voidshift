@@ -32,7 +32,7 @@ function Home({open,online}:{open:Open,online:boolean}){
       </div>
     </main>
     <footer>
-      <div className="status"><i className={'led '+(online?'':'off')}/>{online?'Сервер в сети':'Подключение…'}<b/><span>v1.0.0</span></div>
+      <div className="status"><i className={'led '+(online?'':'off')}/>{online?'Сервер в сети':'Подключение…'}<b/><span>v2.0.0</span></div>
       <button className="archive" onClick={()=>open('collection')}>
         <div className="fan">{[12,3,14].map(id=><Portrait key={id} id={id}/>)}</div>
         Коллекция карт<ArrowUpRight size={17}/>
@@ -78,7 +78,7 @@ function Chat({s,send}:{s:Snapshot,send:Send}){
 }
 
 function App(){
-  const {state:s,online,notice,notify,address,send}=useRoom()
+  const {state:s,online,outdated,notice,notify,address,send}=useRoom()
   const [modal,open]=useState<Dialog>(roomCode&&!sessionStorage.room?'join':null)
   const [mute,setMute]=useState(localStorage.muted==='1')
   const [volume,setVolume]=useState(Number(localStorage.volume??.6))
@@ -113,7 +113,8 @@ function App(){
       </nav>
     </header>
     {s?<RoomView s={s} send={send} notify={notify} address={address}/>:<Home open={open} online={online}/>}
-    {s&&!online&&<div className="toast">Восстанавливаем соединение…</div>}
+    {outdated&&<div className="toast" role="alert">Запущен старый сервер. Перезапустите npm run dev и откройте адрес из терминала.</div>}
+    {s&&!online&&!outdated&&<div className="toast">Восстанавливаем соединение…</div>}
     {modal&&<Modal title={titles[modal]} close={close} wide={modal==='collection'}>
       {(modal==='create'||modal==='join')&&<Entry send={send} create={modal==='create'} online={online}/>}
       {modal==='rules'&&<Rules close={close}/>}

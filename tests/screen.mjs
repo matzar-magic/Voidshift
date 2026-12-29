@@ -1,3 +1,4 @@
+import assert from 'node:assert/strict'
 import {multiplayer} from './multiplayer.mjs'
 import {chromium} from 'playwright-core'
 import {tmpdir} from 'node:os'
@@ -35,5 +36,11 @@ try {
   await shot('game')
   await page.getByRole('button',{name:'Коллекция карт'}).click()
   await shot('collection')
+  assert.equal(await page.locator('.collection .character').count(),40)
+  await page.getByPlaceholder('Поиск в коллекции').fill('Архивариус')
+  assert.equal(await page.locator('.collection .character').count(),1)
+  await page.getByPlaceholder('Поиск в коллекции').fill('')
+  await page.locator('.collection .character').nth(32).scrollIntoViewIfNeeded()
+  await shot('newHeroes')
   await multiplayer(browser,base)
 } finally { await browser.close() }

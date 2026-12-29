@@ -1,8 +1,8 @@
-import {artifacts, curses, fields, heroes, labels, scenarios} from '../shared/cards.ts'
-import type {Dossier, Field, Effect} from '../shared/cards.ts'
-import type {Ability, Move} from '../shared/protocol.ts'
-import {pick, shuffled, randomFields, replaceCard} from './decks.ts'
-import type {Player, Room} from './game.ts'
+import {artifacts, curses, fields, heroes, labels, scenarios} from '../shared/cards.js'
+import type {Dossier, Field, Effect} from '../shared/cards.js'
+import type {Ability, Move} from '../shared/protocol.js'
+import {pick, shuffled, randomFields, replaceCard} from './decks.js'
+import type {Player, Room} from './game.js'
 
 export const roundData = () => ({
   ready:false, action:'', artifact:null as number|null, vote:'', opened:false,
@@ -65,18 +65,19 @@ export function moves(room:Room,p:Player):Ability[]{
     else if(e==='journal'&&room.publicVote)reason='Бюллетени уже будут опубликованы.'
     else if(e==='blackout'&&!living.some(q=>q!==p&&!q.game.action&&!q.game.disarmed))reason='Других доступных артефактов нет.'
     const choices:Ability['choices']=[]
+    const inOrbit=(q:Player)=>room.decree?.kind==='orbit'&&room.decree.a===q.id
     const recipients = card.target ? living.filter(q=>q!==p||e==='timecapsule') : [p]
     for(const q of recipients){
       const t=q.game
       if(card.target&&p!==q&&t.sheltered)continue
       if(g.ghost&&protectedFromGhost(room,q))continue
       if((e==='noise' && (t.action||t.disarmed)) ||
-         (e==='courier' && (t.action||room.blackout)) ||
+         (e==='courier' && (t.action||room.blackout||(t.artifact===g.artifact&&!t.disarmed))) ||
          (e==='quarantine' && t.noVote) ||
          (e==='photo' && t.revealed) ||
          (e==='speaker' && (t.noVote||t.broadcast)) ||
-         (e==='rescue' && !(t.jammed||t.noVote||t.disarmed)) ||
-         (e==='fork' && !t.noVote&&!g.noVote) ||
+         (e==='rescue' && (inOrbit(q)||!(t.jammed||t.noVote||t.disarmed))) ||
+         (e==='fork' && (inOrbit(q)||(!t.noVote&&!g.noVote))) ||
          (['gold','jam','haunt'].includes(e) && (t.spent||(e!=='haunt'&&(t.action||t.jammed)))) ||
          (e==='backup'&&!hidden(p).some(f=>!locked(q,f))) ||
          (['pirate','chill','meal'].includes(e)&&locked(q,'bag')))continue
@@ -90,7 +91,12 @@ export function moves(room:Room,p:Player):Ability[]{
       }
       choices.push({id:card.target?q.id:'',fields:options})
     }
-    if(!choices.length&&!reason)reason='Сейчас нет подходящей цели.'
+    if(!choices.length&&!reason){
+      if(g.ghost&&living.every(q=>q.game.sheltered||protectedFromGhost(room,q)))reason='Все живые защищены от проклятий.'
+      else if(e==='rescue')reason='Пока ни с кого нельзя снять запреты.'
+      else if(e==='fork')reason='Голосование никому не запрещено.'
+      else reason='Сейчас нет подходящей цели.'
+    }
     return {move,name:card.name,text:card.text,effect:e,cost,choices,reason}
   }
   if(g.ghost)return curses.map(c=>describe(c.effect,c))
@@ -122,10 +128,12 @@ export function resolve(room:Room,actor:Player,ability:Ability,recipient?:Player
   g.action=ability.name
   if(ability.move==='power'){g.spent=true; g.revealed=true}
   if(ability.move==='artifact'&&room.rule==='fragile')g.revealed=true
-  room.log(actor.name+' · '+ability.name+(recipient?' → '+q.name:'')+(field?' · '+labels[field]:''))
+  room.log(actor.name+' · '+ability.name+(recipient?' → '+q.name:'')+(field?' · '+labels[field]:''),undefined,
+    [ability.text,ability.cost].filter(Boolean).join(' '))
   if(recipient&&actor!==q&&!g.ghost&&t.reflect){
     if(t.reflect==='mirror') expose(actor,'secret')
     t.reflect=''
+    g.action+=' · цель защищена'
     room.log('Карта поглощена. Цель защищена.')
     return
   }
@@ -207,10 +215,13 @@ export function resolve(room:Room,actor:Player,ability:Ability,recipient?:Player
     case 'courier':
       t.artifact=g.artifact; t.disarmed=false; report(q,actor,['bag']); break
     case 'journal': room.publicVote=true; expose(actor,'secret'); break
-    case 'dream':
+    case 'dream': {
+      const previous=g.dossier.fear
       g.dossier.fear=pick(alive.filter(other=>other!==actor)).game.dossier.fear
-      for(const other of alive)if(other!==actor)other.game.dossier.fear=actor.game.original.fear
-      expose(actor,'fear');break
+      for(const other of alive)if(other!==actor)other.game.dossier.fear=previous
+      expose(actor,'fear')
+      break
+    }
     case 'recycle':
       expose(actor,'bag')
       for(const other of alive)if(other.game.open.has('bag'))replaceCard(other.game.dossier,'bag')
@@ -233,9 +244,7 @@ export function resolve(room:Room,actor:Player,ability:Ability,recipient?:Player
     case 'capsule': replaceCard(g.dossier,'fear'); break
     case 'tape': expose(q,f); break
     case 'ticket': g.intel.unshift(alive.map(other=>other.name+' — '+artifacts[other.game.artifact!].name).join(' • ')); break
-    case 'fork': if(room.decree?.kind!=='orbit'||room.decree.a!==actor.id)g.noVote=false
-      if(room.decree?.kind!=='orbit'||room.decree.a!==q.id)t.noVote=false
-      break
+    case 'fork': g.noVote=t.noVote=false; break
     case 'photo': t.revealed=true; break
     case 'recorder': g.recorder=true; break
     case 'flare': room.deadline+=30000; break

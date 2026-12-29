@@ -1,6 +1,6 @@
 import {randomInt} from 'node:crypto'
-import type {Dossier} from '../shared/cards.ts'
-import {heroes} from '../shared/cards.ts'
+import type {Dossier} from '../shared/cards.js'
+import {heroes} from '../shared/cards.js'
 
 export const pick = <T>(list:T[]) => list[randomInt(list.length)]
 export function shuffled<T>(source:readonly T[]) {

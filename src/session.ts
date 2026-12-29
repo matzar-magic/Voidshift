@@ -23,6 +23,7 @@ export function useRoom(){
   const [state,setState]=useState<Snapshot|null>(null)
   const [online,setOnline]=useState(false)
   const [address,setAddress]=useState('')
+  const [outdated,setOutdated]=useState(false)
   const [notice,setNotice]=useState('')
   const socket=useRef<WebSocket|null>(null)
   const timer=useRef<number>(0)
@@ -36,15 +37,17 @@ export function useRoom(){
     let retry:number
     let lastPhase=''
     function connect(){
-      const ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/play')
+      const ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/api/play')
       socket.current=ws
-      ws.onopen=()=>{
-        if(sessionStorage.room) ws.send(JSON.stringify({type:'resume',...JSON.parse(sessionStorage.room)}))
-        setOnline(true)
-      }
       ws.onmessage=e=>{
         const msg:Reply=JSON.parse(e.data)
-        if(msg.type==='hello') setAddress(msg.address)
+        if(msg.type==='hello'){
+          setOutdated(msg.version!==2)
+          if(msg.version!==2)return
+          setAddress(msg.address)
+          setOnline(true)
+          if(sessionStorage.room)ws.send(JSON.stringify({type:'resume',...JSON.parse(sessionStorage.room)}))
+        }
         else if(msg.type==='state'){
           const {state:s,token}=msg
           if(token) {
@@ -84,5 +87,5 @@ export function useRoom(){
     if(socket.current?.readyState!==WebSocket.OPEN) return notify('Нет подключения к серверу. Пробуем снова…')
     socket.current.send(JSON.stringify(action))
   }
-  return {state,online,address,notice,notify,send}
+  return {state,online,outdated,address,notice,notify,send}
 }

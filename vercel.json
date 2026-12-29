@@ -1,0 +1,9 @@
+{
+  "framework": "vite",
+  "outputDirectory": "dist",
+  "functions": {
+    "api/play.ts": {
+      "maxDuration": 300
+    }
+  }
+}
